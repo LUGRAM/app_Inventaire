@@ -1,3 +1,4 @@
+# À placer dans le dépôt : .github/workflows/ci.yml
 name: CI
 
 on:
@@ -69,12 +70,14 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 7
 
-      # Toujours exécutée, même si une étape précédente a échoué
+      # Toujours exécutée, même si une étape précédente a échoué.
+      # Les valeurs passent par env (jamais ${{ }} directement dans le script) :
+      # un nom de branche piégé ne peut pas injecter de commande shell.
       - name: Notifier Discord
         if: always()
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_CI }}
+          MESSAGE: "CI **${{ job.status }}** sur `${{ github.head_ref || github.ref_name }}` par ${{ github.actor }} : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
-          curl -sS -H "Content-Type: application/json" \
-            -d "{\"content\": \"CI **${{ job.status }}** sur \`${{ github.head_ref || github.ref_name }}\` par ${{ github.actor }} : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
-            "$DISCORD_WEBHOOK"
+          jq -n --arg content "$MESSAGE" '{content: $content}' \
+          | curl -sS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"

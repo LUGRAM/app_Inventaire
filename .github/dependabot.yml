@@ -1,0 +1,36 @@
+# À placer dans le dépôt : .github/dependabot.yml
+# Dependabot ouvre une PR quand une dépendance a une nouvelle version ou une faille connue.
+version: 2
+updates:
+  # Paquets Dart / Flutter (pubspec.yaml)
+  - package-ecosystem: "pub"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"        # => "chore(deps): ..."
+    groups:
+      mineures-et-correctifs:
+        update-types: ["minor", "patch"]
+
+  # Actions utilisées dans .github/workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "ci"
+      include: "scope"        # => "ci(deps): ..."
+
+  # À décommenter quand le backend Laravel sera dans le dépôt
+  # - package-ecosystem: "composer"
+  #   directory: "/backend"
+  #   schedule:
+  #     interval: "weekly"
+  #   commit-message:
+  #     prefix: "chore"
+  #     include: "scope"

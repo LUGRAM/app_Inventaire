@@ -1,0 +1,40 @@
+# Configuration git-cliff : changelog généré à partir des Conventional Commits
+# À placer à la racine du dépôt.
+
+[changelog]
+header = ""
+body = """
+{% if version %}\
+## {{ version }} ({{ timestamp | date(format="%Y-%m-%d") }})
+{% else %}\
+## Non publié
+{% endif %}\
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}** : {% endif %}{{ commit.message | upper_first }}\
+{% endfor %}
+{% endfor %}
+"""
+footer = ""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+split_commits = false
+# Le commentaire HTML invisible fixe l'ordre d'affichage des groupes
+commit_parsers = [
+  { message = "^feat", group = "<!-- 0 -->Nouveautés" },
+  { message = "^fix", group = "<!-- 1 -->Corrections" },
+  { message = "^perf", group = "<!-- 2 -->Performances" },
+  { message = "^refactor", group = "<!-- 3 -->Refactorisation" },
+  { message = "^docs?", group = "<!-- 4 -->Documentation" },
+  { message = "^test", group = "<!-- 5 -->Tests" },
+  { message = "^ci", group = "<!-- 6 -->Intégration continue" },
+  { message = "^chore\\(release\\)", skip = true },
+  { message = "^(chore|build|style)", group = "<!-- 7 -->Divers" },
+]
+filter_commits = false
+tag_pattern = "v[0-9].*"
+sort_commits = "oldest"

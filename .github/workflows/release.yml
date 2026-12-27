@@ -1,0 +1,49 @@
+# À placer dans le dépôt : .github/workflows/release.yml
+# Se déclenche quand on pousse un tag de version : git tag v0.1.0 && git push origin v0.1.0
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write   # nécessaire pour créer la release GitHub
+
+jobs:
+  release:
+    name: Changelog, release GitHub et annonce Discord
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Récupérer tout l'historique
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Générer le changelog de cette version
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --latest --strip all
+        env:
+          OUTPUT: CHANGELOG_RELEASE.md
+
+      - name: Créer la release GitHub
+        uses: softprops/action-gh-release@v3
+        with:
+          body_path: CHANGELOG_RELEASE.md
+
+      - name: Publier dans #inventaire-changelog
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_CHANGELOG }}
+          TITRE: "**${{ github.event.repository.name }} ${{ github.ref_name }}**"
+          URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+        run: |
+          # Discord limite un message à 2000 caractères : on tronque proprement le changelog
+          jq -Rs --arg titre "$TITRE" --arg url "$URL" '
+            {content: ($titre + "\n\n"
+              + (if length > 1700 then .[0:1700] + "\n[…]" else . end)
+              + "\n\nNotes complètes : " + $url)}
+          ' CHANGELOG_RELEASE.md \
+          | curl -sS --fail -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"
