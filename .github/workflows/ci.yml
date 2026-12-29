@@ -32,10 +32,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Version fixée : la même que sur les postes de l'équipe
       - name: Installer Flutter (stable)
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Dépendances
@@ -71,13 +73,23 @@ jobs:
           retention-days: 7
 
       # Toujours exécutée, même si une étape précédente a échoué.
+      # Le message reprend le titre de la PR, ou celui du commit sur main.
       # Les valeurs passent par env (jamais ${{ }} directement dans le script) :
-      # un nom de branche piégé ne peut pas injecter de commande shell.
+      # un titre piégé ne peut pas injecter de commande shell.
+      # GitHub ne donne pas les secrets aux PR de Dependabot : pas de notification.
       - name: Notifier Discord
         if: always()
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_CI }}
-          MESSAGE: "CI **${{ job.status }}** sur `${{ github.head_ref || github.ref_name }}` par ${{ github.actor }} : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          TITRE: ${{ github.event.pull_request.title || github.event.head_commit.message }}
+          STATUT: ${{ job.status }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          jq -n --arg content "$MESSAGE" '{content: $content}' \
-          | curl -sS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "Pas de webhook disponible, notification ignorée."
+            exit 0
+          fi
+          jq -n --arg titre "$TITRE" --arg statut "$STATUT" --arg url "$URL" '
+            {content: ("**" + ($titre | split("\n")[0]) + "** : CI " + $statut + "\n" + $url),
+             allowed_mentions: {parse: []}}' \
+          | curl -sS --fail -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"

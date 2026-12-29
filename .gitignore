@@ -1,0 +1,9 @@
+docs/cahier-des-charges.md
+docs/CLAUDE.md
+docs/
+.dart_tool/
+.idea/
+build/
+windows/
+*.g.dart
+*.iml
